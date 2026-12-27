@@ -1,3 +1,5 @@
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { colors } from '@/theme';
 import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import {
   SpaceGrotesk_500Medium,
@@ -8,8 +10,6 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-
-import { colors } from '@/theme';
 
 // Visa splash-skärmen tills typsnitten är laddade.
 SplashScreen.preventAutoHideAsync();
@@ -30,15 +30,36 @@ export default function RootLayout() {
 
   // En Stack = skärmar som läggs ovanpå varandra (med tillbaka-gest).
   return (
-    <>
+    <AuthProvider>
       <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-          animation: 'slide_from_right',
-        }}
-      />
-    </>
+      <AppStack />
+    </AuthProvider>
+  );
+}
+
+function AppStack() {
+  const { session, loading } = useAuth();
+  if (loading) return null; // vänta tills vi vet om någon är inloggad
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+        animation: 'slide_from_right',
+      }}>
+      {/* Bara för inloggade */}
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="single" />
+        <Stack.Screen name="room" />
+        <Stack.Screen name="tv" />
+      </Stack.Protected>
+
+      {/* Bara för utloggade */}
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+    </Stack>
   );
 }
