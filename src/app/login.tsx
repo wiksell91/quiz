@@ -1,32 +1,49 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'; // NYTT: ActivityIndicator
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PrimaryButton } from '@/components/primary-button';
 import { Screen } from '@/components/screen';
-import { supabase } from '@/lib/supabase'; // NYTT
+import { TextField } from '@/components/text-field';
+import { authErrorMessage } from '@/lib/auth-errors';
+import { supabase } from '@/lib/supabase';
+import { isEmail, isPassword } from '@/lib/validation';
 import { colors, fonts } from '@/theme';
 
 export default function LoginScreen() {
+  // true = "Skapa konto", false = "Logga in"
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false); // NYTT
-  const [error, setError] = useState<string | null>(null); // NYTT
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // NYTT: ersätter gamla handleSubmit
+  // Räknas ut varje gång skärmen ritas, så det behövs inget eget useState.
+  const canSubmit = isEmail(email) && isPassword(password);
+
   async function handleSubmit() {
     setError(null);
     setLoading(true);
 
-    const { error } = isSignUp
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
+    const credentials = { email: email.trim(), password };
+    const { data, error } = isSignUp
+      ? await supabase.auth.signUp(credentials)
+      : await supabase.auth.signInWithPassword(credentials);
 
     setLoading(false);
 
     if (error) {
-      setError(error.message);
-      return;
+      setError(authErrorMessage(error));
+    } else if (!data.session) {
+      // Händer när "Confirm email" är på i Supabase.
+      setError('Kolla mejlen och bekräfta kontot. Logga sedan in.');
     }
+    // Vid lyckad inloggning byter _layout.tsx skärm av sig själv.
+  }
+
+  function switchMode() {
+    setIsSignUp(!isSignUp);
+    setError(null);
   }
 
   return (
@@ -34,40 +51,42 @@ export default function LoginScreen() {
       <View style={styles.container}>
         <Text style={styles.title}>{isSignUp ? 'Skapa konto' : 'Logga in'}</Text>
 
-        <TextInput
-          style={styles.input}
+        <TextField
           placeholder="E-post"
-          placeholderTextColor={colors.textMuted}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
+          autoComplete="email"
           keyboardType="email-address"
         />
-        <TextInput
-          style={styles.input}
-          placeholder="Lösenord"
-          placeholderTextColor={colors.textMuted}
+        <TextField
+          placeholder={isSignUp ? 'Lösenord (minst 6 tecken)' : 'Lösenord'}
           value={password}
           onChangeText={setPassword}
+          autoComplete={isSignUp ? 'new-password' : 'current-password'}
           secureTextEntry
         />
 
-        {error && <Text style={styles.error}>{error}</Text>}{/* NYTT */}
+        {error && <Text style={styles.error}>{error}</Text>}
 
-        {/* NYTT: disabled + snurra */}
-        <Pressable style={styles.button} onPress={handleSubmit} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <Text style={styles.buttonText}>{isSignUp ? 'Skapa konto' : 'Logga in'}</Text>
-          )}
-        </Pressable>
+        <PrimaryButton
+          title={isSignUp ? 'Skapa konto' : 'Logga in'}
+          onPress={handleSubmit}
+          loading={loading}
+          disabled={!canSubmit}
+        />
 
-        <Pressable onPress={() => setIsSignUp(!isSignUp)}>
-          <Text style={styles.switchText}>
+        <Pressable onPress={switchMode}>
+          <Text style={styles.link}>
             {isSignUp ? 'Har du redan ett konto? Logga in' : 'Ny här? Skapa konto'}
           </Text>
         </Pressable>
+
+        {!isSignUp && (
+          <Pressable onPress={() => router.push('/forgot')}>
+            <Text style={styles.linkMuted}>Glömt lösenord?</Text>
+          </Pressable>
+        )}
       </View>
     </Screen>
   );
@@ -76,25 +95,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', gap: 14 },
   title: { fontFamily: fonts.heading, fontSize: 36, color: colors.text, marginBottom: 12 },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: colors.text,
-    fontFamily: fonts.body,
-    fontSize: 16,
-  },
-  button: {
-    backgroundColor: colors.pink,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
-  switchText: { fontFamily: fonts.body, color: colors.cyan, textAlign: 'center', marginTop: 8 },
-  error: { fontFamily: fonts.body, color: colors.pink, textAlign: 'center' }, // NYTT
+  link: { fontFamily: fonts.body, color: colors.cyan, textAlign: 'center', marginTop: 8 },
+  linkMuted: { fontFamily: fonts.body, color: colors.textMuted, textAlign: 'center' },
+  error: { fontFamily: fonts.body, color: colors.pink, textAlign: 'center' },
 });

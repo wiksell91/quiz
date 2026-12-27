@@ -11,6 +11,7 @@ export const supabase = createClient(url, key, {
     storage: AsyncStorage, // sparar inloggningen i telefonen
     autoRefreshToken: true, // förnyar inloggningen automatiskt
     persistSession: true, // du är kvar inloggad när du öppnar appen igen
-    detectSessionInUrl: false, // behövs bara på webben
+    detectSessionInUrl: false, // reset-password.tsx läser länken själv
+    flowType: 'pkce', // länkar i mejl fungerar bara på telefonen som bad om dem
   },
 });

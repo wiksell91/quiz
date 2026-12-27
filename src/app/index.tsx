@@ -1,6 +1,5 @@
 import { ModeCard } from '@/components/mode-card';
 import { Screen } from '@/components/screen';
-import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -41,9 +40,8 @@ export default function StartScreen() {
             onPress={() => router.push('/tv')}
           />
         </View>
-         <Pressable 
-            onPress={() => supabase.auth.signOut()}>
-          <Text style={styles.logout}>Logga ut</Text>
+        <Pressable onPress={() => router.push('/account')}>
+          <Text style={styles.account}>Mitt konto</Text>
         </Pressable>
       </ScrollView>
     </Screen>
@@ -62,5 +60,5 @@ const styles = StyleSheet.create({
     color: colors.yellow,
   },
   cards: { gap: 14 },
-  logout: { fontFamily: fonts.body, color: colors.textMuted, textAlign: 'center', marginTop: 12 },
+  account: { fontFamily: fonts.body, color: colors.textMuted, textAlign: 'center', marginTop: 12 },
 });
