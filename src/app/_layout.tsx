@@ -54,12 +54,17 @@ function AppStack() {
         <Stack.Screen name="single" />
         <Stack.Screen name="room" />
         <Stack.Screen name="tv" />
+        <Stack.Screen name="account" />
       </Stack.Protected>
 
       {/* Bara för utloggade */}
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />
+        <Stack.Screen name="forgot" />
       </Stack.Protected>
+
+      {/* För alla: länken i mejlet loggar in en medan skärmen är öppen */}
+      <Stack.Screen name="reset-password" />
     </Stack>
   );
 }
